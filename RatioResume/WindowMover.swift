@@ -18,15 +18,23 @@ final class WindowMover {
             let screenIndex = entry.screenIndex < profile.screens.count ? entry.screenIndex : 0
             let screen = profile.screens[screenIndex]
 
-            let x = screen.x + CGFloat(entry.xRatio) * screen.width
-            let y = screen.y + CGFloat(entry.yRatio) * screen.height
-            let w = CGFloat(entry.wRatio) * screen.width
-            let h = CGFloat(entry.hRatio) * screen.height
+            // Restore using full display bounds (Quartz coordinates)
+            var w = CGFloat(entry.wRatio) * screen.width
+            var h = CGFloat(entry.hRatio) * screen.height
+            var x = screen.x + CGFloat(entry.xRatio) * screen.width
+            var y = screen.y + CGFloat(entry.yRatio) * screen.height
+
+            // Clamp to usable area (excludes menu bar and dock)
+            w = min(w, screen.usableWidth)
+            h = min(h, screen.usableHeight)
+            x = max(screen.usableX, min(x, screen.usableX + screen.usableWidth - w))
+            y = max(screen.usableY, min(y, screen.usableY + screen.usableHeight - h))
 
             guard let axWindow = findWindow(
                 app: app, windowId: entry.windowId, windowIndex: entry.windowIndex
             ) else { continue }
 
+            log.info("restoring \(entry.bundleId) to (\(Int(x)), \(Int(y)), \(Int(w))x\(Int(h)))")
             AXHelpers.setPosition(of: axWindow, to: CGPoint(x: x, y: y))
             AXHelpers.setSize(of: axWindow, to: CGSize(width: w, height: h))
         }

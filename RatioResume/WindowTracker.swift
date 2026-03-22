@@ -51,6 +51,7 @@ final class WindowTracker {
                 guard size.width > 50 && size.height > 50 else { continue }
                 guard let screenInfo = findScreen(for: position, in: profile) else { continue }
 
+                // Normalize against full display bounds (Quartz coordinates)
                 let xRatio = Double((position.x - screenInfo.x) / screenInfo.width)
                 let yRatio = Double((position.y - screenInfo.y) / screenInfo.height)
                 let wRatio = Double(size.width / screenInfo.width)

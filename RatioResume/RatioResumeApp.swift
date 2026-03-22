@@ -19,6 +19,20 @@ struct MenuBarView: View {
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
 
     var body: some View {
+        if !appDelegate.isTracking {
+            Label("Accessibility Not Granted", systemImage: "exclamationmark.triangle")
+
+            Button("Open Accessibility Settings...") {
+                AccessibilityChecker.openAccessibilitySettings()
+            }
+
+            Button("Relaunch") {
+                AccessibilityChecker.relaunch()
+            }
+
+            Divider()
+        }
+
         Text(appDelegate.currentProfileLabel)
             .disabled(true)
 
@@ -60,12 +74,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
     private let displayProfileManager = DisplayProfileManager()
     private let windowTracker = WindowTracker()
     private let windowMover = WindowMover()
-    private let layoutStore = LayoutStore()
+
+    // The last snapshot before a display change, used to adapt to the new screen
+    private var lastSnapshot: [WindowEntry] = []
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        AppLog.write("app launched, AX trusted: \(AXIsProcessTrusted())")
         updateProfileLabel()
 
         accessibilityChecker.onAccessGranted = { [weak self] in
+            AppLog.write("accessibility granted, starting tracking")
             self?.startTracking()
         }
         accessibilityChecker.checkAndPrompt()
@@ -77,44 +95,36 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
     }
 
     func restoreCurrentLayout() {
-        guard let profile = displayProfileManager.currentProfile,
-              let stored = layoutStore.layout(for: profile.id) else { return }
-        windowMover.restore(entries: stored.windows, to: profile)
+        guard let profile = displayProfileManager.currentProfile, !lastSnapshot.isEmpty else { return }
+        windowMover.restore(entries: lastSnapshot, to: profile)
     }
 
     // MARK: - Private
 
     private func startTracking() {
         isTracking = true
+        AppLog.write("tracking started, profile: \(displayProfileManager.currentProfile?.id ?? "none")")
 
-        // Set up window tracker
+        // Keep a running snapshot of current window positions as ratios
         windowTracker.displayProfile = displayProfileManager.currentProfile
         windowTracker.onLayoutChanged = { [weak self] entries in
-            guard let self, let profileId = self.displayProfileManager.currentProfile?.id else { return }
-            self.layoutStore.save(entries: entries, profileId: profileId)
+            self?.lastSnapshot = entries
         }
         windowTracker.start()
 
-        // Set up display profile change handler
-        displayProfileManager.onProfileChanged = { [weak self] newProfile, oldProfile in
+        // On display change: take the last known ratios and apply them to the new screen
+        displayProfileManager.onProfileChanged = { [weak self] newProfile, _ in
             guard let self else { return }
 
-            // Save current layout under old profile before switching
-            if let oldProfile {
-                let currentEntries = self.windowTracker.snapshot()
-                self.layoutStore.save(entries: currentEntries, profileId: oldProfile.id)
-            }
+            let snapshot = self.lastSnapshot
+            AppLog.write("PROFILE CHANGED -> '\(newProfile.id)', adapting \(snapshot.count) windows")
 
-            // Update tracker's display profile
             self.windowTracker.displayProfile = newProfile
             self.updateProfileLabel()
 
-            // Restore layout for new profile
-            if let stored = self.layoutStore.layout(for: newProfile.id) {
-                // Delay slightly to let macOS finish its own rearrangement
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                    self.windowMover.restore(entries: stored.windows, to: newProfile)
-                }
+            if !snapshot.isEmpty {
+                self.windowMover.restore(entries: snapshot, to: newProfile)
+                AppLog.write("restore complete")
             }
         }
         displayProfileManager.start()

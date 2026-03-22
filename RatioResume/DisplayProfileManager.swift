@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 import CoreGraphics
 
 // C function used as the display reconfiguration callback.
@@ -51,15 +51,19 @@ final class DisplayProfileManager {
             self?.checkProfileChange()
         }
         debounceWork = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5, execute: work)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3, execute: work)
     }
 
     private func checkProfileChange() {
         let newProfile = Self.detectProfile()
         let oldProfile = currentProfile
 
-        guard newProfile.id != oldProfile?.id else { return }
+        guard newProfile.id != oldProfile?.id else {
+            log.debug("display reconfigured but profile unchanged (\(newProfile.id))")
+            return
+        }
 
+        log.info("profile changed: '\(oldProfile?.id ?? "none")' -> '\(newProfile.id)'")
         currentProfile = newProfile
         onProfileChanged?(newProfile, oldProfile)
     }
@@ -71,14 +75,52 @@ final class DisplayProfileManager {
         var displays = [CGDirectDisplayID](repeating: 0, count: Int(displayCount))
         CGGetActiveDisplayList(displayCount, &displays, &displayCount)
 
-        var screenInfos: [(width: Int, height: Int, x: CGFloat, y: CGFloat)] = []
+        // Primary screen height for Cocoa → Quartz coordinate conversion
+        let primaryHeight = CGDisplayBounds(CGMainDisplayID()).height
+
+        struct RawScreenInfo {
+            let width: Int
+            let height: Int
+            let x: CGFloat
+            let y: CGFloat
+            let usableX: CGFloat
+            let usableY: CGFloat
+            let usableWidth: CGFloat
+            let usableHeight: CGFloat
+        }
+
+        var screenInfos: [RawScreenInfo] = []
         for display in displays {
             let bounds = CGDisplayBounds(display)
-            screenInfos.append((
+
+            // Find matching NSScreen by comparing origin (converted to Quartz)
+            var usableRect = bounds // fallback to full bounds
+            for nsScreen in NSScreen.screens {
+                let cocoaFrame = nsScreen.frame
+                let quartzScreenY = primaryHeight - cocoaFrame.maxY
+                if abs(bounds.origin.x - cocoaFrame.origin.x) < 1 &&
+                   abs(bounds.origin.y - quartzScreenY) < 1 {
+                    // Convert visibleFrame (Cocoa) to Quartz coordinates
+                    let vf = nsScreen.visibleFrame
+                    usableRect = CGRect(
+                        x: vf.origin.x,
+                        y: primaryHeight - vf.maxY,
+                        width: vf.width,
+                        height: vf.height
+                    )
+                    break
+                }
+            }
+
+            screenInfos.append(RawScreenInfo(
                 width: Int(bounds.width),
                 height: Int(bounds.height),
                 x: bounds.origin.x,
-                y: bounds.origin.y
+                y: bounds.origin.y,
+                usableX: usableRect.origin.x,
+                usableY: usableRect.origin.y,
+                usableWidth: usableRect.width,
+                usableHeight: usableRect.height
             ))
         }
 
@@ -96,10 +138,15 @@ final class DisplayProfileManager {
                 x: info.x,
                 y: info.y,
                 width: CGFloat(info.width),
-                height: CGFloat(info.height)
+                height: CGFloat(info.height),
+                usableX: info.usableX,
+                usableY: info.usableY,
+                usableWidth: info.usableWidth,
+                usableHeight: info.usableHeight
             )
         }
 
+        log.info("detected profile '\(profileId)' with \(screens.count) screen(s)")
         return DisplayProfile(id: profileId, screens: screens)
     }
 }

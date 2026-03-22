@@ -1,6 +1,6 @@
 # RatioResume
 
-A macOS menu bar app that remembers your window layout and proportionally restores it when you switch displays.
+A macOS menu bar app that proportionally adapts your window layout when you switch displays.
 
 ```
   ┌──── 27" ultrawide ─────────────────┐     ┌─── 14" laptop ───┐
@@ -11,16 +11,16 @@ A macOS menu bar app that remembers your window layout and proportionally restor
   └────────────────────────────────────┘     └──────────────────┘
 ```
 
-When you unplug your external monitor, macOS piles all your windows on top of each other. RatioResume fixes this by tracking window positions as ratios (0.0-1.0) relative to screen bounds, then restoring them proportionally when your display changes.
+When you unplug your external monitor or change display resolution, macOS piles all your windows on top of each other. RatioResume fixes this by taking your current window layout and proportionally mapping it to the new screen size, instantly.
 
 ## How it works
 
 1. Runs silently in your menu bar
-2. Every 3 seconds, snapshots all window positions as ratios of their screen
-3. When you connect or disconnect a display, it detects the new "display profile"
-4. Looks up the last layout you had for that profile and restores it proportionally
+2. Continuously tracks all window positions as ratios (0.0-1.0) of screen bounds
+3. When the display changes (resolution switch, monitor plug/unplug), it takes the current ratios and applies them to the new screen dimensions
+4. Windows are clamped to stay within the usable area (respecting menu bar and dock)
 
-A window using the left 40% of your ultrawide will use the left 40% of your laptop screen.
+A window using the left 40% of your ultrawide will use the left 40% of your laptop screen. No configuration needed.
 
 ## Install
 
@@ -32,51 +32,49 @@ Requires Xcode 15+ and macOS 14 Sonoma or later.
 git clone https://github.com/feedthejim/ratio-resume.git
 cd ratio-resume
 make build
-make run
+make install   # copies to /Applications
 ```
 
-Or open `RatioResume.xcodeproj` in Xcode and hit Run.
+Then launch "RatioResume" from Spotlight, Raycast, or the Applications folder.
 
 ### First launch
 
-RatioResume needs **Accessibility permission** to read and move windows. On first launch, it will prompt you to grant access in System Settings > Privacy & Security > Accessibility.
+RatioResume needs **Accessibility permission** to read and move windows. The menu bar icon will show the status and a button to open System Settings if permission isn't granted.
 
 ## Usage
 
-Once running, you'll see a small icon in your menu bar. That's it: the app works automatically.
+Once running, you'll see a small icon in your menu bar. The app works automatically.
 
 **Menu bar options:**
-- Current display profile (e.g., "1470x956 + 3440x1440")
-- **Restore Layout**: manually re-apply the saved layout for your current display
+- Accessibility status and settings link (when not granted)
+- Current display profile (e.g., "3008x1692")
+- **Restore Layout**: manually re-apply proportional positioning
 - **Start at Login**: toggle launch at login
 - **Quit**
-
-**Testing without an external monitor**: change your display resolution in System Settings > Displays. Each resolution is treated as a different display profile.
 
 ## Architecture
 
 ```
 RatioResume/
   RatioResumeApp.swift          App entry point, menu bar UI, wiring
-  Models.swift                  WindowEntry, StoredLayout, DisplayProfile
-  DisplayProfileManager.swift   Detects displays, generates profile IDs, fires on change
+  Models.swift                  WindowEntry, DisplayProfile
+  DisplayProfileManager.swift   Detects displays, fires on change
   WindowTracker.swift           Polls window positions via Accessibility API
-  WindowMover.swift             Restores windows from saved ratios
-  LayoutStore.swift             JSON persistence to ~/Library/Application Support/
+  WindowMover.swift             Restores windows from ratios with clamping
   AXHelpers.swift               Shared Accessibility API utilities
-  AccessibilityChecker.swift    Permission check and prompt
+  AccessibilityChecker.swift    Permission check, settings link, relaunch
+  Log.swift                     Debug logging (file output in DEBUG builds only)
 ```
 
 **Key design decisions:**
-- All coordinate math uses Quartz coordinates (origin top-left, Y down) to avoid the Cocoa/Quartz mismatch that breaks many window managers
+- All coordinate math uses Quartz coordinates (origin top-left, Y down) to match the Accessibility API
 - Window identity uses `CGWindowID` for stability across focus changes, with fallback to window index
-- Layouts persist to `~/Library/Application Support/RatioResume/layouts.json`
-- Disk writes only happen when the layout actually changes (diff-based)
+- Display change callback uses a top-level C function for correct register/unregister pairing
+- 0.3s debounce on display changes to let macOS settle before adapting
 
 ## Known limitations
 
 - Only tracks windows in the current Space (macOS Accessibility API limitation)
-- Two monitors with identical resolutions share a profile (arrangement not distinguished)
 - Full-screen and minimized windows are skipped
 - No animation during restoration
 

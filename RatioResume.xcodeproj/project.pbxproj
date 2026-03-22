@@ -12,10 +12,10 @@
 		A10000000000000000000003 /* DisplayProfileManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000003 /* DisplayProfileManager.swift */; };
 		A10000000000000000000004 /* AccessibilityChecker.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000004 /* AccessibilityChecker.swift */; };
 		A10000000000000000000005 /* WindowTracker.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000005 /* WindowTracker.swift */; };
-		A10000000000000000000006 /* LayoutStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000006 /* LayoutStore.swift */; };
 		A10000000000000000000007 /* WindowMover.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000007 /* WindowMover.swift */; };
 		A10000000000000000000008 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000008 /* Assets.xcassets */; };
 		A10000000000000000000009 /* AXHelpers.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000012 /* AXHelpers.swift */; };
+		A10000000000000000000010 /* Log.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000013 /* Log.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -24,13 +24,13 @@
 		A20000000000000000000003 /* DisplayProfileManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DisplayProfileManager.swift; sourceTree = "<group>"; };
 		A20000000000000000000004 /* AccessibilityChecker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccessibilityChecker.swift; sourceTree = "<group>"; };
 		A20000000000000000000005 /* WindowTracker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowTracker.swift; sourceTree = "<group>"; };
-		A20000000000000000000006 /* LayoutStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LayoutStore.swift; sourceTree = "<group>"; };
 		A20000000000000000000007 /* WindowMover.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowMover.swift; sourceTree = "<group>"; };
 		A20000000000000000000008 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		A20000000000000000000009 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A20000000000000000000010 /* RatioResume.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = RatioResume.entitlements; sourceTree = "<group>"; };
 		A20000000000000000000011 /* RatioResume.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = RatioResume.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A20000000000000000000012 /* AXHelpers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AXHelpers.swift; sourceTree = "<group>"; };
+		A20000000000000000000013 /* Log.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Log.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -60,9 +60,9 @@
 				A20000000000000000000003 /* DisplayProfileManager.swift */,
 				A20000000000000000000004 /* AccessibilityChecker.swift */,
 				A20000000000000000000005 /* WindowTracker.swift */,
-				A20000000000000000000006 /* LayoutStore.swift */,
 				A20000000000000000000007 /* WindowMover.swift */,
 				A20000000000000000000012 /* AXHelpers.swift */,
+				A20000000000000000000013 /* Log.swift */,
 				A20000000000000000000008 /* Assets.xcassets */,
 				A20000000000000000000009 /* Info.plist */,
 				A20000000000000000000010 /* RatioResume.entitlements */,
@@ -147,9 +147,9 @@
 				A10000000000000000000003 /* DisplayProfileManager.swift in Sources */,
 				A10000000000000000000004 /* AccessibilityChecker.swift in Sources */,
 				A10000000000000000000005 /* WindowTracker.swift in Sources */,
-				A10000000000000000000006 /* LayoutStore.swift in Sources */,
 				A10000000000000000000007 /* WindowMover.swift in Sources */,
 				A10000000000000000000009 /* AXHelpers.swift in Sources */,
+				A10000000000000000000010 /* Log.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
