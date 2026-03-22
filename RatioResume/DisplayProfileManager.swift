@@ -30,12 +30,15 @@ final class DisplayProfileManager {
     }
 
     func start() {
-        pointer = Unmanaged.passUnretained(self).toOpaque()
+        pointer = Unmanaged.passRetained(self).toOpaque()
         CGDisplayRegisterReconfigurationCallback(displayReconfigurationCallback, pointer)
     }
 
     func stop() {
         CGDisplayRemoveReconfigurationCallback(displayReconfigurationCallback, pointer)
+        if let pointer {
+            Unmanaged<DisplayProfileManager>.fromOpaque(pointer).release()
+        }
         pointer = nil
     }
 

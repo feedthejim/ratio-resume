@@ -7,8 +7,10 @@ enum AXHelpers {
     static func getPosition(of element: AXUIElement) -> CGPoint? {
         var ref: CFTypeRef?
         let result = AXUIElementCopyAttributeValue(element, kAXPositionAttribute as CFString, &ref)
-        guard result == .success, let value = ref else { return nil }
+        guard result == .success, let value = ref,
+              CFGetTypeID(value) == AXValueGetTypeID() else { return nil }
         var point = CGPoint.zero
+        // swiftlint:disable:next force_cast
         guard AXValueGetValue(value as! AXValue, .cgPoint, &point) else { return nil }
         return point
     }
@@ -16,8 +18,10 @@ enum AXHelpers {
     static func getSize(of element: AXUIElement) -> CGSize? {
         var ref: CFTypeRef?
         let result = AXUIElementCopyAttributeValue(element, kAXSizeAttribute as CFString, &ref)
-        guard result == .success, let value = ref else { return nil }
+        guard result == .success, let value = ref,
+              CFGetTypeID(value) == AXValueGetTypeID() else { return nil }
         var size = CGSize.zero
+        // swiftlint:disable:next force_cast
         guard AXValueGetValue(value as! AXValue, .cgSize, &size) else { return nil }
         return size
     }
